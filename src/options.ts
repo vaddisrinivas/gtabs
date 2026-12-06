@@ -37,6 +37,7 @@ const inMergeMode = $<HTMLInputElement>('mergeMode');
 const inSilentAutoAdd = $<HTMLInputElement>('silentAutoAdd');
 const inEnableTabCouncilIntegration = $<HTMLInputElement>('enableTabCouncilIntegration');
 const inTabCouncilExtensionId = $<HTMLInputElement>('tabCouncilExtensionId');
+const inEnableContentSignals = $<HTMLInputElement>('enableContentSignals');
 const inAutoPinApps = $<HTMLInputElement>('autoPinApps');
 const inSmartUngroup = $<HTMLInputElement>('smartUngroup');
 const inStaleTabThresholdHours = $<HTMLInputElement>('staleTabThresholdHours');
@@ -68,6 +69,7 @@ const costTable = $<HTMLTableElement>('cost-table');
 const costBody = $<HTMLTableSectionElement>('cost-body');
 
 let currentProvider: ProviderPreset | null = null;
+const CONTENT_SIGNAL_ORIGINS = ['http://*/*', 'https://*/*'];
 
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -75,6 +77,16 @@ function esc(s: string): string {
 
 function sendMsg(msg: Record<string, unknown>): Promise<Record<string, unknown> | undefined> {
   return new Promise(resolve => chrome.runtime.sendMessage(msg, resolve));
+}
+
+async function ensureContentSignalPermission(): Promise<boolean> {
+  try {
+    const permissions = { origins: CONTENT_SIGNAL_ORIGINS };
+    if (await chrome.permissions.contains(permissions)) return true;
+    return await chrome.permissions.request(permissions);
+  } catch {
+    return false;
+  }
 }
 
 // --- Provider Cards ---
@@ -186,6 +198,11 @@ async function save() {
 
   const model = modelSelect.value;
   const baseUrl = p.baseUrl;
+  let enableContentSignals = inEnableContentSignals.checked;
+  if (enableContentSignals) {
+    enableContentSignals = await ensureContentSignalPermission();
+    if (!enableContentSignals) inEnableContentSignals.checked = false;
+  }
 
   // Preserve pinnedGroups from current settings (managed separately)
   const current = await getSettings();
@@ -203,6 +220,7 @@ async function save() {
     silentAutoAdd: inSilentAutoAdd.checked,
     enableTabCouncilIntegration: inEnableTabCouncilIntegration.checked,
     tabCouncilExtensionId: inTabCouncilExtensionId.value.trim(),
+    enableContentSignals,
     autoPinApps: inAutoPinApps.checked,
     staleTabThresholdHours: Number(inStaleTabThresholdHours.value) || DEFAULT_SETTINGS.staleTabThresholdHours,
     enableCorrectionTracking: inEnableCorrectionTracking.checked,
@@ -270,6 +288,7 @@ async function load() {
   inSilentAutoAdd.checked = s.silentAutoAdd;
   inEnableTabCouncilIntegration.checked = s.enableTabCouncilIntegration;
   inTabCouncilExtensionId.value = s.tabCouncilExtensionId;
+  inEnableContentSignals.checked = s.enableContentSignals;
   inAutoPinApps.checked = s.autoPinApps;
   inSmartUngroup.checked = s.smartUngroup;
   
@@ -333,7 +352,7 @@ async function renderDomainRules() {
     const row = document.createElement('div');
     row.className = 'rule-row';
     row.innerHTML = `
-      <input type="text" value="${esc(r.domain)}" placeholder="domain.com" data-i="${i}" class="rule-domain" />
+      <input type="text" value="${esc(r.domain)}" placeholder="domain.com or *.example.com" data-i="${i}" class="rule-domain" />
       <input type="text" value="${esc(r.groupName)}" placeholder="Group Name" data-i="${i}" class="rule-group" style="max-width:120px" />
       <select data-i="${i}" class="rule-color">
         ${COLORS.map(c => `<option value="${c}" ${c === r.color ? 'selected' : ''}>${c}</option>`).join('')}
@@ -524,6 +543,7 @@ for (const b of rangeBindings) {
 const autoSaveElements = [
   inApiKey, modelSelect, inMaxGroups, inMaxTitleLength, inAutoTrigger, inThreshold,
   inMergeMode, inSilentAutoAdd, inEnableTabCouncilIntegration, inTabCouncilExtensionId, inAutoPinApps, inSmartUngroup, inStaleTabThresholdHours,
+  inMergeMode, inSilentAutoAdd, inEnableContentSignals, inAutoPinApps, inSmartUngroup, inStaleTabThresholdHours,
   inSpendingCapUSD,
   inEnableCorrectionTracking, inEnableRejectionMemory, inEnableGroupDrift,
   inEnablePatternMining, inGroupDriftThreshold,

@@ -69,6 +69,7 @@ export interface TabInfo {
   id: number;
   title: string;
   url: string;
+  contentSignal?: string;
 }
 
 export interface RawGroup {
@@ -101,6 +102,7 @@ export interface Settings extends LLMConfig {
   silentAutoAdd: boolean;
   enableTabCouncilIntegration: boolean;
   tabCouncilExtensionId: string;
+  enableContentSignals: boolean;
   autoPinApps: boolean;
   staleTabThresholdHours: number;
   // Smart learning
@@ -275,6 +277,7 @@ export const DEFAULT_SETTINGS: Settings = {
   silentAutoAdd: false,
   enableTabCouncilIntegration: false,
   tabCouncilExtensionId: '',
+  enableContentSignals: false,
   autoPinApps: false,
   staleTabThresholdHours: 48,
   enableCorrectionTracking: true,

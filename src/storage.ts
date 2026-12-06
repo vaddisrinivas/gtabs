@@ -79,6 +79,7 @@ function sanitizeSettings(input: Partial<Settings>): Settings {
     silentAutoAdd: Boolean(s.silentAutoAdd),
     enableTabCouncilIntegration: Boolean(s.enableTabCouncilIntegration),
     tabCouncilExtensionId: typeof s.tabCouncilExtensionId === 'string' ? s.tabCouncilExtensionId.trim() : '',
+    enableContentSignals: Boolean(s.enableContentSignals),
     autoPinApps: Boolean(s.autoPinApps),
     staleTabThresholdHours: clampNumber(s.staleTabThresholdHours, DEFAULT_SETTINGS.staleTabThresholdHours, 1, 24 * 30),
     enableCorrectionTracking: Boolean(s.enableCorrectionTracking),
